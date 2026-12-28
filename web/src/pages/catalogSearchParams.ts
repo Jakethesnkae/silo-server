@@ -31,6 +31,9 @@ export interface CatalogSearchState {
   // it the client default sort is a placeholder and a query-source request
   // leaves ordering to the server (relevance for text search).
   explicit_sort?: boolean;
+  // True on the All Libraries page: a query with no text or filters lists every
+  // title instead of opening the search page.
+  browse_all?: boolean;
   query_definition: QueryDefinition;
 }
 
@@ -104,6 +107,7 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): Catalog
     library_id: parsePositiveInt(searchParams.get("library_id")) ?? undefined,
     collection_id: readString(searchParams.get("collection_id")),
     person_id: readPersonId(searchParams.get("person_id")),
+    browse_all: source === "query" && searchParams.get("browse") === "all",
     query_definition: createEmptyQueryDefinition(),
   };
 
@@ -236,6 +240,10 @@ export function buildCatalogFilterSearchParams(state: CatalogSearchState): URLSe
   if (state.source === "query" && !state.type_override && !state.query_definition.media_scope) {
     params.set("type", "all");
   }
+  // Clearing the last filter stays on All Libraries; typing a search leaves it.
+  if (state.browse_all && !state.q) {
+    params.set("browse", "all");
+  }
   // A library browse requests its Date Added default, but nobody chose it:
   // in the URL it would read back as a choice, and a search typed from the
   // browse would keep it instead of ranking by relevance.
@@ -289,6 +297,11 @@ export function buildQueryCatalogHref(q?: string): string {
   const params = new URLSearchParams({ source: "query" });
   if (q) params.set("q", q);
   return `/catalog?${params.toString()}`;
+}
+
+/** Every title in every library the viewer can open, in one grid. */
+export function buildAllLibrariesHref(): string {
+  return "/catalog?source=query&type=all&browse=all";
 }
 
 export function buildPersonalCatalogHref(source: "favorites" | "watchlist" | "history"): string {
@@ -640,13 +653,14 @@ function ensureRule(
 
 /**
  * Whether the catalog has nothing to list yet, so it opens on the search page.
- * A query with a library or filters (a studio, a genre) lists its matches
- * without search text.
+ * All Libraries, and a query with a library or filters (a studio, a genre),
+ * list their matches without search text.
  */
 export function isCatalogSearchLanding(state: ReturnType<typeof parseCatalogSearchParams>) {
   return (
     state.source === "query" &&
     !state.q &&
+    !state.browse_all &&
     !state.library_id &&
     state.query_definition.groups.length === 0
   );

@@ -297,7 +297,11 @@ function CatalogResults({
   };
   const title = collectionUnavailable
     ? t("web.catalog.page.notFound")
-    : (catalogQuery.data?.title ?? state.title ?? defaultCatalogTitle(t, state.source, state.q));
+    : (catalogQuery.data?.title ??
+      state.title ??
+      (state.browse_all && !state.q
+        ? t("web.calendar.allLibraries")
+        : defaultCatalogTitle(t, state.source, state.q)));
 
   useDocumentTitle(title);
 
@@ -408,7 +412,11 @@ function CatalogResults({
         <WatchlistTabPanel idBase={watchlistTabsId} value="library" tabs={showWatchlistTabs}>
           {state.source === "query" ? (
             <div className="flex flex-col items-center gap-3">
-              <SearchBar prominent autoFocus buildSearchHref={buildSearchHref} />
+              <SearchBar
+                prominent
+                autoFocus={!state.browse_all}
+                buildSearchHref={buildSearchHref}
+              />
               <SearchScopeChips
                 activeScope={activeChipScope}
                 onScopeChange={handleChipScopeChange}

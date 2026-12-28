@@ -45,6 +45,7 @@ import { useViewTransitionNavigate } from "@/hooks/useViewTransition";
 import { SEARCH_SHORTCUT_LABEL } from "@/lib/keyboardShortcut";
 import { pluginRouteHref } from "@/lib/pluginRouteHref";
 import {
+  buildAllLibrariesHref,
   buildLibraryCollectionCatalogHref,
   buildPersonalCatalogHref,
   buildQueryCatalogHref,
@@ -525,6 +526,9 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
     return location.pathname === "/catalog" && catalogState?.source === source;
   }
 
+  const allLibrariesActive = isCatalogSourceActive("query") && catalogState?.browse_all === true;
+  const searchActive = isCatalogSourceActive("query") && !allLibrariesActive;
+
   function isPinnedCatalogActive(
     libId: number,
     pin: { type: "collection" | "section"; id: string },
@@ -695,10 +699,10 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
               <ViewTransitionLink
                 to={buildQueryCatalogHref()}
                 onClick={onNavigate}
-                className={navLinkClassForState(isCatalogSourceActive("query"))}
-                aria-current={isCatalogSourceActive("query") ? "page" : undefined}
+                className={navLinkClassForState(searchActive)}
+                aria-current={searchActive ? "page" : undefined}
               >
-                {isCatalogSourceActive("query") && (
+                {searchActive && (
                   <span
                     className="absolute start-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-e-sm"
                     style={{ background: "var(--primary)" }}
@@ -731,6 +735,27 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
               </SidebarSectionHeader>
               {(showLabels ? librariesExpanded : true) && (
                 <ul className="list-none space-y-0.5">
+                  {libraries.length > 1 && (
+                    <li>
+                      <ViewTransitionLink
+                        to={buildAllLibrariesHref()}
+                        onClick={onNavigate}
+                        className={navLinkClassForState(allLibrariesActive)}
+                        aria-current={allLibrariesActive ? "page" : undefined}
+                      >
+                        {allLibrariesActive && (
+                          <span
+                            className="absolute start-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-e-sm"
+                            style={{ background: "var(--primary)" }}
+                          />
+                        )}
+                        <LayoutGrid className="h-[18px] w-[18px] shrink-0" />
+                        <SidebarLabel show={showLabels}>
+                          {t("web.calendar.allLibraries")}
+                        </SidebarLabel>
+                      </ViewTransitionLink>
+                    </li>
+                  )}
                   {libraries.map((lib) => {
                     const baseHref = `/library/${lib.id}`;
                     const active = activeLibraryId === lib.id;
